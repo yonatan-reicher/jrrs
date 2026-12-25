@@ -1,16 +1,26 @@
-use crate::{direction::Direction, func::Mutate, number_traits::One};
+use crate::{
+    direction::Direction,
+    func::Mutate,
+    number_traits::{One, Zero},
+};
 use std::ops::*;
+
+// ------ Types ------------------------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TVec<const N: usize, T>(pub [T; N]);
 
-pub type Vec2 = TVec<2, f32>;
-pub type IVec2 = TVec<2, i32>;
+pub type F32Vec2 = TVec<2, f32>;
+pub type I32Vec2 = TVec<2, i32>;
+pub type I16Vec2 = TVec<2, i16>;
+pub type U16Vec2 = TVec<2, u16>;
+
+// ------ Main Implementations ---------------------------------------------------------------------
 
 #[rustfmt::skip]
 impl<const N: usize, T> TVec<N, T> {
-    pub fn zero() -> Self where T: Clone + Default { Self(std::array::repeat(T::default())) }
-    pub fn one() -> Self  where T: Clone + One     { Self(std::array::repeat(T::one())) }
+    pub fn zero() -> Self where T: Default { Self(std::array::from_fn(|_| T::default())) }
+    pub fn one() -> Self  where T: One     { Self(std::array::from_fn(|_| T::one())) }
 
     pub fn get<const I: usize>(&self) -> &T         { &self.0[I] }
     pub fn set<const I: usize>(&mut self, a: T)     { self.0[I] = a; }
@@ -28,12 +38,12 @@ impl<const N: usize, T> TVec<N, T> {
     pub fn with_y(self, a: T) -> Self { self.with::<1>(a) }
     pub fn with_z(self, a: T) -> Self { self.with::<2>(a) }
 
-    pub fn right() -> Self    where T: Clone + Default + One                 { Self::zero().with_x(T::one()) }
-    pub fn left() -> Self     where T: Clone + Default + One + Neg<Output=T> { Self::zero().with_x(-T::one()) }
-    pub fn up() -> Self       where T: Clone + Default + One                 { Self::zero().with_y(T::one()) }
-    pub fn down() -> Self     where T: Clone + Default + One + Neg<Output=T> { Self::zero().with_y(-T::one()) }
-    pub fn forward() -> Self  where T: Clone + Default + One                 { Self::zero().with_z(T::one()) }
-    pub fn backward() -> Self where T: Clone + Default + One + Neg<Output=T> { Self::zero().with_z(-T::one()) }
+    pub fn right() -> Self    where T: Default + One                 { Self::zero().with_x(T::one()) }
+    pub fn left() -> Self     where T: Default + One + Neg<Output=T> { Self::zero().with_x(-T::one()) }
+    pub fn up() -> Self       where T: Default + One                 { Self::zero().with_y(T::one()) }
+    pub fn down() -> Self     where T: Default + One + Neg<Output=T> { Self::zero().with_y(-T::one()) }
+    pub fn forward() -> Self  where T: Default + One                 { Self::zero().with_z(T::one()) }
+    pub fn backward() -> Self where T: Default + One + Neg<Output=T> { Self::zero().with_z(-T::one()) }
 
     pub fn map<U>(self, f: impl FnMut(T) -> U) -> TVec<N, U> { TVec(self.0.map(f)) }
     pub fn map2<T2, U>(self, other: TVec<N, T2>, mut f: impl FnMut(T, T2) -> U) -> TVec<N, U> {
@@ -53,7 +63,7 @@ impl<const N: usize, T> TVec<N, T> {
 impl<T> TVec<2, T> {
     pub fn from_direction(d: Direction) -> Self
     where
-        T: Clone + Default + One + Neg<Output = T>,
+        T: Default + One + Neg<Output = T>,
     {
         match d {
             Direction::Left => Self::left(),
@@ -64,7 +74,9 @@ impl<T> TVec<2, T> {
     }
 }
 
-impl<T: Clone + Default + One + Neg<Output = T>> From<Direction> for TVec<2, T> {
+// ------ Traits -----------------------------------------------------------------------------------
+
+impl<T: Default + One + Neg<Output = T>> From<Direction> for TVec<2, T> {
     fn from(d: Direction) -> Self {
         Self::from_direction(d)
     }
@@ -75,6 +87,22 @@ impl<const N: usize, T> From<[T; N]> for TVec<N, T> {
         Self(a)
     }
 }
+
+impl<const N: usize, T: Default> Default for TVec<N, T> {
+    fn default() -> Self {
+        Self::zero()
+    }
+}
+
+impl<const N: usize, T: Default> Zero for TVec<N, T> {}
+
+impl<const N: usize, T: One> One for TVec<N, T> {
+    fn one() -> Self {
+        Self::one()
+    }
+}
+
+// ------ Operators --------------------------------------------------------------------------------
 
 macro_rules! declare_operator_macro {
     (
@@ -128,6 +156,7 @@ impl_vec_scalar_operator!(trait Sub SubAssign fn sub sub_assign => - -=);
 impl_vec_scalar_operator!(trait Mul MulAssign fn mul mul_assign => * *=);
 impl_vec_scalar_operator!(trait Div DivAssign fn div div_assign => / /=);
 
+// ------ Tests ------------------------------------------------------------------------------------
 
 #[cfg(test)]
 mod tests {
@@ -135,6 +164,6 @@ mod tests {
 
     #[test]
     pub fn test_add_left_right_in_vec2() {
-        assert_eq!(Vec2::right() + Vec2::up(), Vec2::one());
+        assert_eq!(F32Vec2::right() + F32Vec2::up(), F32Vec2::one());
     }
 }

@@ -4,11 +4,13 @@ pub trait One {
     fn one() -> Self;
 }
 
+pub trait Number: Zero + One {}
+
 // this is fucked up
 macro_rules! declare_impl_trait_macro {
     (macro $macro:ident trait $trait:ident fn $fn:ident) => {
         macro_rules! $macro {
-            (for $type:ident => $e:expr) => {
+            (for $type:ty => $e:expr) => {
                 impl $trait for $type {
                     fn $fn() -> Self {
                         $e
@@ -19,14 +21,26 @@ macro_rules! declare_impl_trait_macro {
     };
 }
 
-declare_impl_trait_macro!(macro impl_one  trait One  fn one );
+declare_impl_trait_macro!(macro impl_one trait One fn one );
 
-impl Zero for f32 {}
-impl Zero for i32 {}
-impl_one!(for i32 => 1i32);
-impl_one!(for f32 => 1f32);
+macro_rules! impl_number {
+    ( $type:ty: one $one:literal ) => {
+        impl Zero for $type {}
+        impl_one!(for $type => $one);
+        impl Number for $type {}
+    }
+}
 
-pub trait Number: Zero + One {}
-
-impl Number for i32 {}
-impl Number for f32 {}
+// unsigned ints
+impl_number!(u8: one 1);
+impl_number!(u16: one 1);
+impl_number!(u32: one 1);
+impl_number!(u64: one 1);
+// signed ints
+impl_number!(i8: one 1);
+impl_number!(i16: one 1);
+impl_number!(i32: one 1);
+impl_number!(i64: one 1);
+// floats
+impl_number!(f32: one 1f32);
+impl_number!(f64: one 1f64);
